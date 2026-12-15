@@ -7,6 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chi tiêu">
 <meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>Chi tiêu của tôi</title>
 <style>
 :root{--bg:#eef3f2;--card:#fff;--ink:#12302b;--mute:#5f7773;--line:#d5e1de;--in:#0f766e;--out:#be123c;--warn:#b45309}
@@ -75,6 +78,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 4px}
   <button data-p="sav" onclick="go(this)">Tiết kiệm</button>
   <button data-p="inv" onclick="go(this)">Đầu tư</button>
   <button data-p="loans" onclick="go(this)">Vay nợ</button>
+  <button data-p="set" onclick="go(this)">Cài đặt</button>
 </nav>
 <dialog id="dlg"><form id="fm"></form></dialog>
 <script>
@@ -83,9 +87,9 @@ const CATS={out:['Ăn uống','Đi lại','Nhà ở','Hóa đơn','Mua sắm','S
 const KINDS=['Quỹ mở','Chứng khoán','Tiền điện tử','Vàng','Khác'];
 const COL=['#0f9d8a','#4f7cff','#f2a33a','#8e6bd6','#2fb6d6','#e0527a','#9aa84b','#c0678f','#7a8a96'];
 const T=new Date().toLocaleDateString('sv-SE');
-let S={tx:[],loans:[],sav:[],inv:[],budget:0,open:0,px:{}},page='home',hist=false,hideBal=false,svBank='',invOpen='',invHide={},kindKeys=[],loanOpen='',svKeys=[],invKeys=[],loanKeys=[],per='m',cur=T.slice(0,7);
+let S={tx:[],loans:[],sav:[],inv:[],budget:0,open:0,px:{},del:{},su:0},page='home',hist=false,hideBal=false,svBank='',invOpen='',invHide={},kindKeys=[],loanOpen='',svKeys=[],invKeys=[],loanKeys=[],per='m',cur=T.slice(0,7);
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){msg('Không lưu được. Trình duyệt có thể đang chặn lưu dữ liệu.')}};
+const save=()=>{stamp();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){msg('Không lưu được. Trình duyệt có thể đang chặn lưu dữ liệu.')}if(SY.token&&payload()!==lastP)schedSync()};
 const msg=t=>{if($('msg'))$('msg').textContent=t};
 const MASK='••••••••',mny=n=>hideBal?MASK:fmt(n),mnyP=n=>hideBal?MASK:fmtP(n),mnyS=n=>hideBal?MASK:(n>=0?'+':'')+fmt(n);
 const fmt=n=>new Intl.NumberFormat('vi-VN').format(Math.round(n))+' ₫';
@@ -189,9 +193,16 @@ pages.home=()=>{
   +(c.debt?'<div class="mute">Nợ phải trả '+mny(c.debt)+'. Tài sản ròng <b>'+mny(c.net)+'</b></div>':'')
   +donut([{n:'Tiền',v:c.cash},{n:'Tiết kiệm',v:c.sv},{n:'Đầu tư',v:c.inv},{n:'Cho vay chưa thu',v:c.recv}].filter(x=>x.v>0),hideBal)+'</div>'
   +'<div class="card"><h2>Tháng '+(+T.slice(5,7))+'/'+y+'</h2>'+summary(sum(ms,'in'),sum(ms,'out'),hideBal)+'</div>'
-  +'<div class="card"><h2>Thu chi theo tháng, năm '+y+'</h2>'+bars(months(y).map((_,i)=>'T'+(i+1)),series(months(y)),hideBal)+'</div>'
-  +'<div class="card"><h2>Cài đặt và sao lưu</h2><label>Số dư tiền ban đầu (₫)</label><input type="'+(hideBal?'password':'text')+'" inputmode="numeric" value="'+fmtN(S.open)+'" placeholder="0" oninput="live(this)" onchange="S.open=num(this.value);save();render()">'
-  +'<label>Ngân sách chi mỗi tháng (₫)</label><input type="'+(hideBal?'password':'text')+'" inputmode="numeric" value="'+fmtN(S.budget)+'" oninput="live(this)" placeholder="Để trống nếu không dùng" onchange="S.budget=num(this.value);save();render()">'
+  +'<div class="card"><h2>Thu chi theo tháng, năm '+y+'</h2>'+bars(months(y).map((_,i)=>'T'+(i+1)),series(months(y)),hideBal)+'</div>';
+};
+pages.set=()=>{
+  return'<h1>Cài đặt</h1>'
+  +'<div class="card"><h2>Đồng bộ giữa các máy</h2>'+(SY.token?'<div class="mute">Đã kết nối kho <b>'+esc(SY.repo)+'</b></div>':'<div class="mute">Chưa kết nối. Dùng chung một kho dữ liệu riêng tư trên GitHub để laptop và iPhone có cùng dữ liệu.</div>')
+  +'<label>Tên kho dữ liệu (dạng tên-tài-khoản/tên-kho)</label><input id="syr" type="text" value="'+esc(SY.repo||'')+'" placeholder="tên-tài-khoản/chitieu-data" autocapitalize="off" autocorrect="off">'
+  +'<label>Mã truy cập (token)</label><input id="syt" type="password" value="'+esc(SY.token||'')+'" autocomplete="off">'
+  +'<div class="btns"><button class="go" onclick="syncSave()">Lưu và đồng bộ</button>'+(SY.token?'<button onclick="syncNow(1)">Đồng bộ ngay</button><button onclick="syncOff()">Ngắt kết nối</button>':'')+'</div><div class="mute" style="margin-top:8px">'+esc(syncMsg)+'</div></div>'
+  +'<div class="card"><h2>Cài đặt và sao lưu</h2><label>Số dư tiền ban đầu (₫)</label><input type="text" inputmode="numeric" value="'+fmtN(S.open)+'" placeholder="0" oninput="live(this)" onchange="S.open=num(this.value);save();render()">'
+  +'<label>Ngân sách chi mỗi tháng (₫)</label><input type="text" inputmode="numeric" value="'+fmtN(S.budget)+'" oninput="live(this)" placeholder="Để trống nếu không dùng" onchange="S.budget=num(this.value);save();render()">'
   +'<div class="btns"><button onclick="exp()">Xuất file sao lưu</button><label>Nhập file sao lưu<input type="file" accept=".json" hidden onchange="imp(this)"></label><button onclick="csv()">Xuất thu/chi CSV</button></div>'
   +'<p class="mute">Dữ liệu chỉ lưu trong trình duyệt của thiết bị này. Để chuyển sang thiết bị khác: xuất file sao lưu, gửi sang máy kia rồi nhập vào. Mục trùng không bị nhân đôi.</p><div id="msg"></div></div>';
 };
@@ -325,6 +336,54 @@ const sb=on=>{document.body.classList.toggle('sb-off',!on);try{localStorage.setI
 const tgl=()=>sb(document.body.classList.contains('sb-off'));
 function shift(d){if(per=='y')cur=(+cur.slice(0,4)+d)+cur.slice(4);else{const x=new Date(+cur.slice(0,4),+cur.slice(5)-1+d,1);cur=x.getFullYear()+'-'+pad(x.getMonth()+1)}render()}
 
+/* ---------- đồng bộ giữa các máy (kho riêng tư trên GitHub) ---------- */
+const SK='chitieu.sync',COLS=['tx','loans','sav','inv'];
+let SY={},syncMsg='',syncing=false,snap={},snapSet='',lastP='',syT=0;
+try{SY=JSON.parse(localStorage.getItem(SK)||'{}')}catch(e){}
+const payload=()=>JSON.stringify({...S,px:Object.fromEntries(Object.entries(S.px).filter(([k,v])=>!v.auto))});
+function mkSnap(){snap={};COLS.forEach(c=>S[c].forEach(r=>snap[c+':'+r.id]=JSON.stringify({...r,u:0})));snapSet=S.open+'|'+S.budget}
+function stamp(){
+  const now=Date.now(),cur={};
+  COLS.forEach(c=>S[c].forEach(r=>{const k=c+':'+r.id,j=JSON.stringify({...r,u:0});cur[k]=1;if(snap[k]!==j){r.u=now;snap[k]=j}}));
+  Object.keys(snap).forEach(k=>{if(!cur[k]){S.del[k]={u:now};delete snap[k]}});
+  const ss=S.open+'|'+S.budget;if(ss!==snapSet){S.su=now;snapSet=ss}
+}
+function merge(R){
+  COLS.forEach(c=>{const m={};S[c].forEach(r=>m[r.id]=r);(R[c]||[]).forEach(r=>{const l=m[r.id];if(!l||(r.u||0)>(l.u||0))m[r.id]=r});S[c]=Object.values(m)});
+  const D={...(R.del||{})};Object.keys(S.del).forEach(k=>{if(!D[k]||S.del[k].u>D[k].u)D[k]=S.del[k]});
+  Object.keys(D).forEach(k=>{const[c,id]=k.split(':'),r=S[c]&&S[c].find(x=>x.id==id);if(r){if(D[k].u>=(r.u||0))S[c]=S[c].filter(x=>x.id!=id);else delete D[k]}});
+  S.del=D;
+  if((R.su||0)>S.su){S.open=R.open||0;S.budget=R.budget||0;S.su=R.su}
+  Object.keys(R.px||{}).forEach(k=>{const l=S.px[k];if(!l||R.px[k].t>l.t)S.px[k]=R.px[k]});
+  mkSnap();
+}
+const enc=t=>{const b=new TextEncoder().encode(t);let x='';for(let i=0;i<b.length;i+=8192)x+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(x)};
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const gh=(m,body)=>fetch('https://api.github.com/repos/'+SY.repo+'/contents/chitieu-data.json',{method:m,headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json',...(body?{'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body)});
+const schedSync=()=>{if(!SY.token)return;clearTimeout(syT);syT=setTimeout(()=>syncNow(),2500)};
+async function syncNow(manual,retry){
+  if(!SY.token||!SY.repo||syncing)return;
+  if(!manual&&$('dlg').open){schedSync();return}
+  syncing=true;syncMsg='Đang đồng bộ...';if(manual)render();
+  try{
+    const r=await gh('GET');let sha,rt='';
+    if(r.status==200){const j=await r.json();sha=j.sha;rt=dec(j.content);merge(JSON.parse(rt))}
+    else if(r.status==401||r.status==403)throw new Error('mã truy cập không hợp lệ hoặc thiếu quyền');
+    else if(r.status!=404)throw new Error('lỗi '+r.status);
+    stamp();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    const out=payload();
+    if(out!==rt){
+      const w=await gh('PUT',{message:'sync',content:enc(out),...(sha?{sha}:{})});
+      if(w.status==409||w.status==422){syncing=false;if(!retry)return syncNow(manual,1);throw new Error('xung đột dữ liệu, hãy thử lại')}
+      if(w.status==404)throw new Error('không tìm thấy kho dữ liệu, hãy kiểm tra tên kho và quyền của mã truy cập');
+      if(!w.ok)throw new Error('lỗi '+w.status);
+    }
+    lastP=out;syncMsg='Đồng bộ lúc '+fmtT(Date.now());
+  }catch(e){syncMsg='Đồng bộ không thành công: '+(e.message||'lỗi kết nối')}
+  syncing=false;render();
+}
+function syncSave(){SY={repo:$('syr').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''),token:$('syt').value.trim()};try{localStorage.setItem(SK,JSON.stringify(SY))}catch(e){}syncNow(1)}
+function syncOff(){SY={};try{localStorage.removeItem(SK)}catch(e){}syncMsg='';render()}
 /* ---------- sao lưu ---------- */
 function dl(name,text,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 function exp(){dl('chitieu-saoluu-'+T+'.json',JSON.stringify(S),'application/json');msg('Đã tạo file sao lưu.')}
@@ -336,11 +395,13 @@ function imp(el){const f=el.files[0];if(!f)return;const r=new FileReader();
     if(d.px)Object.keys(d.px).forEach(k=>{if(!S.px[k])S.px[k]=d.px[k]});if(!S.budget&&d.budget)S.budget=+d.budget;if(!S.open&&d.open)S.open=+d.open;
     save();render();msg('Đã nhập '+n+' mục mới.')}catch(x){msg('File không hợp lệ. Hãy chọn file sao lưu do ứng dụng này tạo ra.')}};
   r.readAsText(f)}
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let sv0;try{sv0=localStorage.getItem('chitieu.sb')}catch(e){}
 try{hideBal=localStorage.getItem('chitieu.hide')=='1'}catch(e){}
-sb(innerWidth<=760?false:sv0!='0');render();
+sb(innerWidth<=760?false:sv0!='0');mkSnap();lastP=payload();render();syncNow();
 refreshPx();setInterval(()=>{if(!document.hidden)refreshPx()},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPx()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshPx();syncNow()}});
+setInterval(()=>{if(!document.hidden)syncNow()},120000);
 </script>
 </body>
 </html>
