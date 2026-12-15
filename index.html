@@ -17,7 +17,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top)}
 body{padding-left:200px;transition:padding-left .2s}body.sb-off{padding-left:0}
-main{max-width:720px;margin:0 auto;padding:60px 14px calc(28px + env(safe-area-inset-bottom))}
+main{max-width:720px;margin:0 auto;padding:10px 14px calc(28px + env(safe-area-inset-bottom))}
 nav{position:fixed;top:0;bottom:0;left:0;width:200px;z-index:20;display:flex;flex-direction:column;gap:4px;background:var(--card);border-right:1px solid var(--line);padding:calc(64px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));transition:transform .2s}
 nav button{text-align:left;border:0;background:none;padding:12px 14px;border-radius:10px;font-size:1rem;color:var(--ink)}
 nav button:hover{background:var(--bg)}nav button.on{background:var(--in);color:#fff;font-weight:700}
@@ -26,7 +26,7 @@ body.sb-off nav{transform:translateX(-105%)}
 #bk{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10}
 @media(max-width:760px){body,body.sb-off{padding-left:0}body:not(.sb-off) #bk{display:block}nav{box-shadow:0 0 24px rgba(0,0,0,.25)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-h1{font-size:1.3rem;margin:4px 0 12px}h2{font-size:1rem;margin:0 0 10px}
+h1{font-size:1.5rem;font-weight:800;text-align:center;line-height:42px;margin:0 0 16px;letter-spacing:-.01em}h2{font-size:1rem;margin:0 0 10px}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .big{font-size:2.2rem;font-weight:750;letter-spacing:-.02em;line-height:1.15}
 .mute{color:var(--mute);font-size:.9rem}.in{color:var(--in);font-weight:650}.out{color:var(--out);font-weight:650}
@@ -43,6 +43,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .btns .go,.go{background:var(--in);color:#fff;border:0;font-weight:650}.btns .o{background:var(--out);color:#fff;border:0}
 .dn{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.dn svg{flex:none;transform:rotate(0deg)}
 .lg{flex:1;min-width:180px;font-size:.9rem}.lg div{display:flex;align-items:center;gap:6px;margin:3px 0}
+.lg span.nm{min-width:0;text-align:left;color:inherit}
 .lg i,.lg2 i{width:10px;height:10px;border-radius:3px;display:inline-block}.lg b{margin-left:auto;font-weight:600}.lg span{color:var(--mute);min-width:96px;text-align:right}
 .eye{background:none;border:0;color:var(--mute);padding:2px 6px;vertical-align:middle;margin-left:4px}
 .bc{width:100%;height:auto;margin-top:6px}.bc text{font-size:11px;fill:var(--mute)}
@@ -65,6 +66,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 4px}
 .kh{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;background:var(--line);border:0;border-radius:10px;padding:11px 12px;margin:14px 0 10px;font-weight:700;font-size:.95rem;text-align:left}
 .sh{display:flex;justify-content:space-between;align-items:center;margin:14px 0 2px;padding-top:10px;border-top:1px dashed var(--line)}.sh+.tx{border-top:0}
 :focus-visible{outline:2px solid var(--in);outline-offset:2px}
+@media(max-width:600px){
+.dn{flex-direction:column;align-items:stretch;gap:8px}.dn svg{align-self:center}
+.lg{min-width:0;width:100%}
+.lg div{display:grid;grid-template-columns:12px 1fr auto;grid-template-areas:"d n p" ". a a";column-gap:8px;align-items:center;margin:0;padding:7px 0;border-top:1px solid var(--line)}
+.lg div:first-child{border-top:0}
+.lg i{grid-area:d}.lg .nm{grid-area:n;font-weight:600}.lg b{grid-area:p;margin:0;font-size:1.05rem}.lg .am{grid-area:a;text-align:left;min-width:0;font-size:.9rem}
+.kh{flex-direction:column;align-items:flex-start;gap:2px}
+}
 </style>
 </head>
 <body>
@@ -83,7 +92,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 4px}
 <dialog id="dlg"><form id="fm"></form></dialog>
 <script>
 const KEY='chitieu.v1',$=id=>document.getElementById(id);
-const CATS={out:['Ăn uống','Đi lại','Nhà ở','Hóa đơn','Mua sắm','Sức khỏe','Giải trí','Học tập','Khác'],in:['Lương','Thưởng','Kinh doanh','Khác']};
+const CATS={out:['Ăn uống','Đi lại','Nhà ở','Hóa đơn','Mua sắm','Sức khỏe','Giải trí','Học tập','Khác'],in:['Lương','Thưởng','Kinh doanh','MMO','Khác']};
 const KINDS=['Quỹ mở','Chứng khoán','Tiền điện tử','Vàng','Khác'];
 const COL=['#0f9d8a','#4f7cff','#f2a33a','#8e6bd6','#2fb6d6','#e0527a','#9aa84b','#c0678f','#7a8a96'];
 const T=new Date().toLocaleDateString('sv-SE');
@@ -118,7 +127,7 @@ function donut(it,h){
   const tot=it.reduce((a,x)=>a+x.v,0);if(!tot)return'<p class="mute">Chưa có dữ liệu.</p>';let o=25;
   return'<div class="dn"><svg viewBox="0 0 42 42" width="150" height="150"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--line)" stroke-width="6"/>'
   +it.map((x,i)=>{const p=x.v/tot*100,s='<circle cx="21" cy="21" r="15.9155" fill="none" stroke="'+COL[i%9]+'" stroke-width="6" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+o+'"><title>'+esc(x.n)+'</title></circle>';o-=p;return s}).join('')
-  +'</svg><div class="lg">'+it.map((x,i)=>'<div'+(x.p?' onclick="goto(\''+x.p+'\')" style="cursor:pointer"':'')+'><i style="background:'+COL[i%9]+'"></i>'+esc(x.n)+'<b>'+Math.round(x.v/tot*100)+'%</b><span>'+(h?MASK:fmt(x.v))+'</span></div>').join('')+'</div></div>';
+  +'</svg><div class="lg">'+it.map((x,i)=>'<div'+(x.p?' onclick="goto(\''+x.p+'\')" style="cursor:pointer"':'')+'><i style="background:'+COL[i%9]+'"></i>'+'<span class="nm">'+esc(x.n)+'</span><b>'+Math.round(x.v/tot*100)+'%</b><span class="am">'+(h?MASK:fmt(x.v))+'</span></div>').join('')+'</div></div>';
 }
 function bars(lb,ser,h){
   const W=640,H=200,n=lb.length,mx=Math.max(1,...ser.flatMap(s=>s.v)),g=(W-10)/n,bw=g*.8/ser.length;
