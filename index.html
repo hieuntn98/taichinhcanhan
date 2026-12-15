@@ -252,9 +252,9 @@ pages.sav=()=>{
     if(s.done)b.got+=s.done.interest;else{b.cnt++;b.amt+=s.amount;b.exp+=s.amount*s.rate/100*s.term/12}});
   const ks=Object.keys(B).sort((a,b)=>B[b].amt-B[a].amt);svKeys=ks;
   const L=S.sav.filter(s=>!svBank||s.bank.trim().toLowerCase()==svBank).sort((a,b)=>(!!a.done-!!b.done)||(a.done?due(b).localeCompare(due(a)):due(a).localeCompare(due(b))));
-  return'<h1>Tiết kiệm</h1><div class="card"><div class="mute">Đang gửi tiết kiệm'+eyeBtn()+'</div><div class="big">'+mny(c.sv)+'</div><div class="btns"><button class="go" onclick="svForm()">+ Mở sổ tiết kiệm</button></div></div>'
-  +'<div class="card"><h2>Theo ngân hàng</h2>'+(ks.length?donut(ks.filter(k=>B[k].amt>0).map(k=>({n:B[k].n,v:B[k].amt})),hideBal)+'<div class="mute" style="margin:10px 0 4px">Chạm vào một ngân hàng để lọc danh sách sổ.</div>'
-    +ks.map((k,i)=>{const b=B[k];return'<div class="lk" onclick="svSel('+i+')"><span><b>'+esc(b.n)+'</b><div class="mute">'+b.cnt+' sổ đang gửi · lãi dự kiến '+mny(b.exp)+(b.got?' · lãi đã nhận '+mny(b.got):'')+'</div></span><b>'+mny(b.amt)+'</b><i>'+(svBank==k?'✓':'›')+'</i></div>'}).join(''):'<div class="mute">Chưa có sổ tiết kiệm.</div>')+'</div>'
+  return'<h1>Tiết kiệm</h1><div class="card"><div class="mute">Đang gửi tiết kiệm'+eyeBtn()+'</div><div class="big">'+mny(c.sv)+'</div>'+(ks.length?donut(ks.filter(k=>B[k].amt>0).map(k=>({n:B[k].n,v:B[k].amt})),hideBal):'')+'<div class="btns"><button class="go" onclick="svForm()">+ Mở sổ tiết kiệm</button></div></div>'
+  +'<div class="card"><h2>Ngân hàng đang gửi tiết kiệm</h2>'+(ks.length?'<div class="mute" style="margin:0 0 4px">Chạm vào một ngân hàng để lọc danh sách sổ.</div>'
+    +ks.map((k,i)=>{const b=B[k];return'<div class="lk" onclick="svSel('+i+')"><span><b>'+esc(b.n)+'</b><div class="mute">'+b.cnt+' sổ đang gửi<br>Lãi dự kiến '+mny(b.exp)+(b.got?'<br>Lãi đã nhận '+mny(b.got):'')+'</div></span><b>'+mny(b.amt)+'</b><i>'+(svBank==k?'✓':'›')+'</i></div>'}).join(''):'<div class="mute">Chưa có sổ tiết kiệm.</div>')+'</div>'
   +'<h2 class="gh">Các sổ tiết kiệm'+(svBank&&B[svBank]?': '+esc(B[svBank].n):'')+'</h2>'
   +(svBank?'<div class="btns" style="margin:0 0 10px"><button onclick="svBank=\'\';render()">Xem tất cả ngân hàng</button></div>':'')+(L.length?L.map(svRow).join(''):'<div class="card mute">Chưa có sổ nào.</div>');
 };
@@ -271,11 +271,11 @@ const loanHist=(g,kind,j)=>{
 };
 function delGrp(j,kind,gk){if(confirm('Xóa lần thanh toán này?')){const key=loanKeys[j];S.loans.filter(l=>l.who.trim().toLowerCase()==key&&l.kind==kind).forEach(l=>{l.pays=l.pays.filter(p=>gkey(p)!=gk)});save();render()}}
 pages.loans=()=>{
-  const c=calc(),G={};
+  const c=calc(),G={},got=S.loans.filter(l=>l.kind=='lend').reduce((a,l)=>a+paid(l),0);
   S.loans.forEach(l=>{const k=l.who.trim().toLowerCase(),g=G[k]=G[k]||{n:l.who.trim(),la:0,lp:0,ba:0,bp:0,list:[]};
     if(l.kind=='lend'){g.la+=l.amount;g.lp+=paid(l)}else{g.ba+=l.amount;g.bp+=paid(l)}g.list.push(l)});
   const open=g=>g.la-g.lp+g.ba-g.bp,ks=Object.keys(G).sort((a,b)=>open(G[b])-open(G[a]));loanKeys=ks;
-  return'<h1>Vay nợ</h1><div class="card"><div class="row3"><div><div class="mute">Phải thu</div><div class="in">'+fmt(c.recv)+'</div></div><div><div class="mute">Phải trả</div><div class="out">'+fmt(c.debt)+'</div></div></div><div class="btns"><button class="go" onclick="loanForm()">+ Thêm khoản vay nợ</button></div></div>'
+  return'<h1>Vay nợ</h1><div class="card"><div class="row3"><div><div class="mute">Phải thu</div><div class="in">'+fmt(c.recv)+'</div></div><div><div class="mute">Đã thu</div><div class="in">'+fmt(got)+'</div></div><div><div class="mute">Phải trả</div><div class="out">'+fmt(c.debt)+'</div></div></div><div class="btns"><button class="go" onclick="loanForm()">+ Thêm khoản vay nợ</button></div></div>'
   +'<h2 class="gh">Theo người vay</h2><div class="mute" style="margin:-4px 2px 10px">Chạm vào tên để xem các giao dịch đã nhập.</div>'+(ks.length?ks.map((k,j)=>{const g=G[k],o=loanOpen==k;
     return'<div class="card"><button class="acc" onclick="loanSel('+j+')"><b>'+esc(g.n)+'</b><span>'+(o?'▴':'▾')+'</span></button><div class="kv">'
     +(g.la?'<span>Cho vay</span><b>'+fmt(g.la)+'</b><span>Đã thu hồi</span><b>'+fmt(g.lp)+'</b><span>Còn phải thu</span><b class="in">'+fmt(g.la-g.lp)+'</b>':'')
